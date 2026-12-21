@@ -13,7 +13,10 @@ open("index.html","w",encoding="utf-8").write(head+"<script>"+js+"</script></bod
 d=head.replace('<meta name="theme-color" content="#0b2545">','<meta name="theme-color" content="#0b2545"><link rel="manifest" href="manifest.json"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>',1)
 import hashlib
 reg=open("sw_registro.js",encoding="utf-8").read()
-deploy_html=d+"<script>"+js+reg+"</script></body></html>"
+cfg=open("config_deploy.js",encoding="utf-8").read().strip().splitlines()[-1]
+js_dep=js.replace('window.FV_CONFIG={url:"",key:""};',cfg,1)
+assert cfg in js_dep
+deploy_html=d+"<script>"+js_dep+reg+"</script></body></html>"
 open("deploy/index.html","w",encoding="utf-8").write(deploy_html)
 ver=hashlib.sha1(deploy_html.encode("utf-8")).hexdigest()[:10]
 open("deploy/sw.js","w",encoding="utf-8").write(open("sw.template.js",encoding="utf-8").read().replace("__VERSION__",ver))

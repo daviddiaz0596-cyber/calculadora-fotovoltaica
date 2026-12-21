@@ -1,5 +1,5 @@
 // Service worker (Fase E). La versión V la fija build.py con el contenido de la app: cada versión nueva invalida la caché anterior.
-const V="fv-45a958588a",PRE=["./","index.html","manifest.json","icons/icon-192.png","icons/icon-512.png","icons/maskable-192.png","icons/maskable-512.png"];
+const V="fv-d150b8fff5",PRE=["./","index.html","manifest.json","icons/icon-192.png","icons/icon-512.png","icons/maskable-192.png","icons/maskable-512.png"];
 const ESTATICO=/\.(?:js|css|png|jpe?g|svg|webp|ico|woff2?)$/i,PRIVADO=/supabase|\/auth\/|\/rest\/|\/realtime\/|\/storage\//i;
 self.addEventListener("install",e=>e.waitUntil(caches.open(V).then(c=>c.addAll(PRE))));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
