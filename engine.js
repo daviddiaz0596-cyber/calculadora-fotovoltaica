@@ -1,8 +1,9 @@
-const MOTOR_VERSION="2.0.0";
+const MOTOR_VERSION="2.1.0";
 // Motor de cálculo (una sola fuente). Sin interfaz: se prueba con `node tests.js`.
 const SIG=48,SEC=[2.5,4,6,10,16,25,35,50,70,95,120,150,185,240],FUS=[10,12,15,20,25,30],BRK=[15,20,25,30,40,50,60,70,80,90,100,125,150,175,200,250,300,400,500,600],REG=[20,30,40,60,80,100,150,200],ETA_INV=.92;
 // Ampacidad Cu 90 °C (NEC 310.16, ≤30 °C), tamaño comercial mm² → A. Verificar terminales a 75 °C.
 const AMP=[[2.5,25],[4,30],[6,40],[10,55],[16,75],[25,95],[35,130],[50,145],[70,195],[95,225],[120,260],[150,320],[185,350],[240,380]];
+const brk=v=>{const b=BRK.find(x=>x>=v-1e-9);return b?b+" A":`FUERA DE CATÁLOGO: requiere ≥ ${f(v,0)} A y la lista llega a ${BRK[BRK.length-1]} A. Solicita una selección técnica`}; // nunca se inventa un calibre
 const nx=(v,l)=>l.find(x=>x>=v-1e-9)??Math.ceil(v),money=x=>"$"+Math.round(x).toLocaleString("es-CO"),f=(x,n=1)=>x.toLocaleString("es-CO",{maximumFractionDigits:n,minimumFractionDigits:n});
 function cable(L,I,dv,k,Ireq){const s=k*L*I/(SIG*dv),a=(AMP.find(r=>r[1]>=Ireq)||[Infinity])[0];return{s,a,c:Math.max(nx(s,SEC),a)}}
 function valores(){const d={};C.forEach(c=>d[c[0]]=c[2]);return d}
@@ -15,24 +16,25 @@ if(d.tmin>=d.tmax)bad(["tmin","tmax"],"La temperatura mínima debe ser menor que
 if(m!=="G"&&d.v_bat>d.v_banco)bad(["v_bat","v_banco"],"El voltaje de la batería no puede superar el del banco.");
 if(m!=="G"&&d.hsp_min>d.hsp)bad(["hsp_min","hsp"],"El peor mes no puede superar el promedio.");
 if(d.fases!==1&&d.fases!==3)bad("fases","Las fases deben ser 1 o 3.");
+ENTEROS.forEach(k=>{const c=C.find(x=>x[0]===k);if(c[6].includes(m)&&!Number.isInteger(d[k]))bad(k,`${c[1]}: debe ser un número entero.`)});
 return{E,B}}
 function calc(d_in,m){const d=Object.assign(valores(),d_in),{E,B}=validar(d,m);if(E.length)return{E,A:[],S:[],B,K:[]};
 const A=[],S=[],off=m!=="G",tipo=d.tipo_bat,etaBat=tipo===1?.95:.8,cRate=tipo===1?1:.2;
 const eDia=d.consumo/30*d.cobertura/100,fr={G:0,O:1,H:d.frac_bat/100}[m],eReq=eDia*((1-fr)+fr/etaBat);
 const prE=d.pr*(1-d.perd_orient/100)*(1-d.perd_sombra/100),hspDis=m==="O"?d.hsp_min:d.hsp; // off-grid: se dimensiona con el peor mes
 const pk=eReq/(hspDis*prE);let n=Math.max(1,Math.ceil(+(pk*1000/d.p_panel).toFixed(6))),nMax=0;
-if(d.area_disp>0){nMax=Math.floor(d.area_disp/d.area_panel);if(nMax<1)return{E:["El área disponible no alcanza para un panel."],A,S,B:["area_disp"],K:[]};if(n>nMax){A.push(`El área solo admite ${nMax} paneles y se necesitan ${n}: la cobertura será menor.`);n=nMax}}
-const st=disenoStrings(d,n);E.push(...st.E);B.push(...st.B);A.push(...st.A);const{se,pa,nr,pr,pm}=st;
+if(d.area_disp>0){nMax=Math.floor(d.area_disp/d.area_panel);if(nMax<1)return{E:["El área disponible no alcanza para un panel."],A,S,B:["area_disp"],K:[]};if(n>nMax){A.push(`El área solo admite ${nMax} paneles y se necesitan ${n}: la cobertura será menor.`);n=nMax}}const nObj=n;
+const st=disenoStrings(d,n,nMax);E.push(...st.E);B.push(...st.B);A.push(...st.A);const{se,pa,nr,pr,pm}=st;
 const iRev=(pm-1)*st.iscC,fm=d.fusible_max,i156=1.56*st.iscC;let fz;
 if(fm>0){if(iRev>fm){const fu=FUS.find(x=>x>=i156-1e-9);if(fu&&fu<=fm)fz=`${fu} A por string (requerido: corriente inversa ${f(iRev)} A > fusible máximo del panel ${fm} A)`;else{fz="ERROR (ver mensaje)";E.push(`Se requiere fusible por string (corriente inversa ${f(iRev)} A > ${fm} A) pero no hay valor estándar entre 1.56·Isc (${f(i156)} A) y el fusible máximo del panel (${fm} A). Reduce los strings en paralelo.`);B.push("fusible_max","isc")}}else fz=`No requerido: corriente inversa máxima ${f(iRev)} A ≤ fusible máximo del panel (${fm} A)`}
 else{fz=`PENDIENTE: fusible máximo en serie del panel sin dato${pm>=3?" (con 3 o más strings en paralelo normalmente se requiere protección)":""}`;A.push("INFORMACIÓN: fusible máximo en serie del panel sin dato: protección de string pendiente de documentación.")}
-if(nMax&&nr>nMax)A.push(`La configuración eléctrica exige ${nr} paneles, más que el área (${nMax}).`);
+if(nMax&&nr<nObj)A.push(`Por el área y los límites eléctricos se instalan ${nr} paneles (el objetivo era ${nObj}): la cobertura será menor.`);
 S.push(["Generador fotovoltaico",[["Consumo diario objetivo",f(eDia,2)+" kWh"],["Potencia FV necesaria",f(pk,2)+" kWp"+(m==="O"?" (con el peor mes)":"")],["Paneles",`${nr} de ${d.p_panel} Wp (${se} en serie × ${pa} en paralelo)`],["Potencia instalada",f(pr,2)+" kWp"],["Área aproximada",f(nr*d.area_panel,0)+" m²"],["Rendimiento efectivo (PR × pérdidas)",f(prE,3)]]]);
 S.push(["Strings y protección DC",[["Temperatura de célula de diseño",f(st.tc)+" °C"+(d.noct>0?" (modelo NOCT)":" (estimada)")],[`Voc por panel a ${d.tmin} °C`,f(st.vocF)+" V"],["Voc del string en frío",`${f(se*st.vocF,0)} V (límite ${d.v_max_inv} V)`],["Vmp por panel en calor",f(st.vmpC)+" V"],["Serie permitida",st.maxS>=1?`${st.minS} a ${st.maxS} paneles`:"ninguna"],...st.tabla.map(([i,k,im,is])=>[`MPPT ${i}`,`${k} string${k>1?"s":""}: Imp ${f(im,2)} A · Isc ${f(is)} A (límite ${d.i_max_inv} A)`]),["Fusible de string",fz]]]);
 const pAcR=m==="G"?pr/1.2:d.p_pico*1.25/1000,pAc=d.p_inv_sel>0?d.p_inv_sel:pAcR,ratio=pr/pAc,kV=d.fases===3?Math.sqrt(3)*d.v_ac:d.v_ac,iAc=pAc*1000/kV;
 if(ratio>1.5)A.push(`Relación DC/AC ${f(ratio,2)} muy alta: habrá recorte de potencia (recomendado 1.1 a 1.4).`);else if(ratio<1&&m==="G")A.push(`Relación DC/AC ${f(ratio,2)} baja: inversor sobredimensionado.`);
 if(off&&pAc*1000<d.p_pico)A.push("El inversor elegido no cubre la carga simultánea máxima.");
-S.push(["Inversor",[["Potencia AC usada",f(pAc,2)+" kW"+(d.p_inv_sel>0?" (elegido)":"")],["Potencia AC recomendada",f(pAcR,2)+" kW"],["Relación DC/AC",f(ratio,2)],[`Corriente AC nominal (${d.fases===3?"trifásico ":""}${d.v_ac} V)`,f(iAc)+" A"],["Breaker AC (×1.25)",nx(1.25*iAc,BRK)+" A"]]]);
+S.push(["Inversor",[["Potencia AC usada",f(pAc,2)+" kW"+(d.p_inv_sel>0?" (elegido)":"")],["Potencia AC recomendada",f(pAcR,2)+" kW"],["Relación DC/AC",f(ratio,2)],[`Corriente AC nominal (${d.fases===3?"trifásico ":""}${d.v_ac} V)`,f(iAc)+" A"],["Breaker AC (×1.25)",brk(1.25*iAc)]]]);
 let nb=0,iReg=0,iB=0,bat=null;
 if(off){const b=banco(d,eDia,fr,pAc,pr,cRate);E.push(...b.E);B.push(...b.B);A.push(...b.A);
  if(!b.E.length){bat=b;nb=b.n;iB=b.iD;iReg=pr*1000/d.v_banco*1.25;
@@ -45,7 +47,7 @@ if(d.l_comb>0&&pa>1)cb.push(filaCable("2. Caja combinadora → inversor (DC)",D(
 cb.push(filaCable("Salida AC inversor → tablero",D(d.l_ac,iAc,d.caida_ac/100*d.v_ac,d.fases===3?Math.sqrt(3):2,1.25*iAc)));
 if(off)cb.push(filaCable("Batería → inversor (DC)",D(d.l_bat,iB,d.caida_bat/100*d.v_banco,2,1.25*iB)));
 cb.push(["Criterio","Caída por tramo (la total es la suma); ampacidad a 90 °C con el factor de corrección ingresado. Verifica terminales a 75 °C y NTC 2050."]);S.push(["Cables (cobre)",cb]);
-S.push(["Protecciones (recomendaciones sujetas a validación normativa y técnica)",[["Interruptor/seccionador DC por MPPT",`≥ ${nx(1.25*st.iM,BRK)} A DC y tensión asignada ≥ ${f(se*st.vocF,0)} V DC`],["Breaker AC",`${nx(1.25*iAc,BRK)} A; poder de corte: PENDIENTE (corriente de cortocircuito de la red)`],...(off?[["Protección DC de batería",`${nx(1.25*iB,BRK)} A; poder de corte: PENDIENTE (Icc de la batería según ficha)`]]:[]),["DPS (SPD) DC y AC","Recomendados; tensión de operación continua DC ≥ Voc en frío del string"],["Seccionamiento","Seccionador DC y AC accesible: verificar el requisito aplicable"],["Puesta a tierra","PENDIENTE de diseño y revisión por profesional competente"],["Coordinación de protecciones","PENDIENTE de estudio por profesional competente"]]]);
+S.push(["Protecciones (recomendaciones sujetas a validación normativa y técnica)",[["Interruptor/seccionador DC por MPPT",`${brk(1.25*st.iM).replace(/^(\d)/,"≥ $1")} DC y tensión asignada ≥ ${f(se*st.vocF,0)} V DC`],["Breaker AC",`${brk(1.25*iAc)}; poder de corte: PENDIENTE (corriente de cortocircuito de la red)`],...(off?[["Protección DC de batería",`${brk(1.25*iB)}; poder de corte: PENDIENTE (Icc de la batería según ficha)`]]:[]),["DPS (SPD) DC y AC","Recomendados; tensión de operación continua DC ≥ Voc en frío del string"],["Seccionamiento","Seccionador DC y AC accesible: verificar el requisito aplicable"],["Puesta a tierra","PENDIENTE de diseño y revisión por profesional competente"],["Coordinación de protecciones","PENDIENTE de estudio por profesional competente"]]]);
 const gd=pr*d.hsp*prE,gm=gd*30,ga=gd*365;
 S.push(["Producción (promedio anual)",[["Generación diaria",f(gd)+" kWh"],["Generación mensual",`${f(gm,0)} kWh (${f(100*gm/d.consumo,0)}% del consumo)`],["Generación anual",f(ga,0)+" kWh"]]]);
 const consDia=d.consumo/30,gdMin=m==="G"?gd:pr*d.hsp_min*prE;let bal=null,balO=null,desp=0,exc=0;
@@ -53,7 +55,8 @@ if(m==="G"){bal=balanceRed(d,gd,consDia);desp=bal.auto*365;exc=bal.exc*365;
  S.push(["Balance energético (estimado)",[["Generación",`${f(gd)} kWh/día · ${f(gd*30,0)} kWh/mes`],[`Autoconsumida (supuesto ${d.pct_auto} %)`,f(bal.auto*30,0)+" kWh/mes"],["Excedentes",f(bal.exc*30,0)+" kWh/mes"],["Importada de la red",f(bal.imp*30,0)+" kWh/mes"],["Cobertura solar del consumo",f(bal.cob*100,0)+" %"]]]);
  A.push(`INFORMACIÓN: autoconsumo instantáneo supuesto de ${d.pct_auto} % de la generación (escenario simplificado, sin perfil horario).`);
  if(!(d.tarifa_exc>0))A.push("INFORMACIÓN: sin compensación de excedentes: no se valoran económicamente (escenario simplificado).")}
-if(m==="H"){bal=balanceHib(consDia,gd,fr,etaBat);const w=balanceHib(consDia,gdMin,fr,etaBat);bal.w=w;desp=(bal.fv+bal.bat)*consDia*365;exc=bal.exc*365;const horas=bat?bat.eUtil/(d.p_pico/1000):0;
+if(m==="H"){const tope=bat?bat.eUtil*ETA_INV:0;bal=balanceHib(consDia,gd,fr,etaBat,tope);const w=balanceHib(consDia,gdMin,fr,etaBat,tope);
+ if(fr*consDia>tope+1e-9)A.push(`INFORMACIÓN: el banco entrega como máximo ${f(tope,2)} kWh al día, menos que los ${f(fr*consDia,2)} kWh previstos por baterías (${d.frac_bat} % del consumo): el resto lo cubre la red.`);bal.w=w;desp=(bal.fv+bal.bat)*consDia*365;exc=bal.exc*365;const horas=bat?bat.eUtil/(d.p_pico/1000):0;
  S.push(["Balance híbrido (promedio / peor mes)",[["Cubierto por paneles (directo)",`${f(bal.fv*100,0)} % / ${f(w.fv*100,0)} %`],["Cubierto por baterías (carga FV)",`${f(bal.bat*100,0)} % / ${f(w.bat*100,0)} %`],["Suministrado por la red",`${f(bal.red*100,0)} % / ${f(w.red*100,0)} %`],["Excedente FV",`${f(bal.exc,1)} / ${f(w.exc,1)} kWh/día`],["Energía respaldada por baterías",f(fr*100,0)+" % del consumo"],["Potencia de respaldo (inversor)",f(pAc,2)+" kW"],["Autonomía a carga pico",bat?f(horas,1)+" h":"—"],["Estrategia (modelo simplificado)","Cargas directas con FV → baterías con el resto → excedente a la red; la red cubre el faltante"]]]);
  A.push("INFORMACIÓN: balance híbrido simplificado por día, sin perfil horario de carga ni de generación.")}
 if(m==="O"){balO=balanceOff(eDia,gdMin,etaBat,d.autonomia);desp=eDia*365;

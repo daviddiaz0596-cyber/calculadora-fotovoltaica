@@ -1,0 +1,14 @@
+{
+  "name": "calculadora-fotovoltaica",
+  "version": "2.1.0",
+  "private": true,
+  "description": "Pruebas de la calculadora. La app publicada no necesita instalación.",
+  "scripts": {
+    "test": "bash ejecutar_todas_las_pruebas.sh"
+  },
+  "devDependencies": {
+    "@supabase/supabase-js": "2.121.0",
+    "jsdom": "31.3.0",
+    "jspdf": "4.2.1"
+  }
+}

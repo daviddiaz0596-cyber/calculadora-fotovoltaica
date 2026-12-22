@@ -4,7 +4,7 @@
 - **Vmp en frío / calor**: con coeficiente de Vmp si existe; si no, se aproxima con β_Voc (frío) y γ_Pmax (calor) y se marca como estimado. Debe cumplir Vmín MPPT ≤ serie·Vmp(calor) y serie·Vmp(frío) ≤ Vmáx MPPT.
 - **Isc caliente**: Isc·[1 + α_Isc/100·(Tc − 25)]; sin α_Isc se usa la de STC. Debe cumplir Isc por MPPT ≤ Isc admisible (ERROR si se excede).
 - **Imp por MPPT** > corriente operativa del inversor → ADVERTENCIA (condiciones de diseño del fabricante).
-- **Reparto**: se elige la serie (entre mínimo y máximo) que minimice los paneles totales con strings ≤ entradas físicas (MPPT × strings por MPPT); los strings se reparten lo más parejo posible entre MPPT.
+- **Reparto**: se elige la serie (entre mínimo y máximo) que minimice los paneles totales con strings ≤ entradas físicas (MPPT × strings por MPPT) e Isc por MPPT ≤ límite; si el área limita, la mayor cantidad que cabe; los strings se reparten lo más parejo posible entre MPPT.
 - **Banco**: baterías en serie = Vbanco / Vbatería (debe ser entero, si no ERROR). Energía nominal = E·autonomía / (η_inv·DoD); ramas en paralelo = ⌈Ah requeridos / Ah de la batería⌉. DoD de la ficha; sin dato se estima por tecnología (litio 0.8, plomo 0.5) y se informa.
 - **Corriente por rama** = I / ramas ≤ límite de la ficha (ERROR); sin ficha, límite estimado por C-rate (litio 1C, plomo 0.2C) como ADVERTENCIA.
 Limitaciones: modelo NOCT simplificado; sin sombreado ni mismatch; coeficientes faltantes quedan marcados "estimado".
@@ -18,8 +18,8 @@ Limitaciones: modelo NOCT simplificado; sin sombreado ni mismatch; coeficientes 
 
 # Fórmulas (etapa D)
 - **On-grid (por día)**: autoconsumida = mín(generación·%autoconsumo, consumo); excedente = generación − autoconsumida; importada = consumo − autoconsumida. El % de autoconsumo es un SUPUESTO (no hay perfil horario).
-- **Híbrido (por día)**: cargas directas Ed = C·(1−f); energía por baterías Eb = C·f; entrada a batería = Eb/η. FV directo = mín(G, Ed); FV a batería = mín(G − directo, Eb/η); aporte de batería = (FV a batería)·η; red = faltante. % paneles + % baterías + % red = 100 %. Se calcula con la generación promedio y con la del peor mes.
+- **Híbrido (por día)**: cargas directas Ed = C·(1−f); energía por baterías Eb = C·f; entrada a batería = Eb/η. FV directo = mín(G, Ed); FV a batería = mín(G − directo, Eb/η); aporte de batería = (FV a batería)·η; red = faltante. Las baterías entregan como máximo un ciclo diario: energía utilizable × η del inversor; el resto lo cubre la red. % paneles + % baterías + % red = 100 %. Se calcula con la generación promedio y con la del peor mes.
 - **Off-grid**: energía requerida = consumo/η; excedente del peor mes = generación(peor mes) − requerida; días de recarga = consumo·autonomía/η ÷ excedente. ERROR si el excedente ≤ 0. Aviso si supera 3 días (referencia de diseño, no normativa).
-- **Economía (25 años)**: ahorro = desplazada·tarifa·(1+esc)^(t−1)·(1−deg)^(t−1) + excedentes·tarifa_exc·(...); flujo = ahorro − O&M − reposición de baterías (cada «vida útil» años). VAN con la tasa ingresada (supuesto); TIR por bisección en [−90 %, 100 %] (null si no cambia de signo); LCOE = (inversión + O&M y reposiciones descontadas) / energía descontada.
+- **Economía (25 años)**: ahorro = desplazada·tarifa·(1+esc)^(t−1)·(1−deg)^(t−1) + excedentes·tarifa_exc·(...); flujo = ahorro − O&M − reposición de baterías (la k-ésima en el año en que se cumplen k·vida útil, también con decimales). VAN con la tasa ingresada (supuesto); TIR por bisección desde −90 %, ampliando el límite superior hasta que el valor cambie de signo (null si no cambia); LCOE = (inversión + O&M y reposiciones descontadas) / energía descontada.
 - **CO2 evitado**: solo energía autoconsumida × factor ingresado (fuente del factor PENDIENTE de verificación).
 Limitaciones: modelo diario sin perfil horario; el autoconsumo es un supuesto; las tarifas se escalan con un único porcentaje.

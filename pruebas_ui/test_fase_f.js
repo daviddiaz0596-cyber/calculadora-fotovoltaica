@@ -6,7 +6,7 @@ const T=(n,f)=>{f();console.log("OK",n)};
 let w=pagina(),$=id=>w.document.getElementById(id),Q=s=>[...w.document.querySelectorAll(s)];
 T("F.1 Módulos numerados: todos los campos aplicables aparecen y los módulos se adaptan al tipo de sistema",()=>{
  for(const [m,n] of [["G",6],["O",8],["H",8]]){$("modo").value=m;$("modo").onchange();assert.equal(Q("details.mod").length,n,m);
-  assert.equal(Q("#campos input").length,w.__C.filter(c=>c[6].includes(m)).length,"campos en "+m)}
+  assert.equal(Q("#campos input,#campos select").length,w.__C.filter(c=>c[6].includes(m)).length,"campos en "+m)}
  assert.ok(Q("details.mod>summary").map(x=>x.textContent).every(t=>/^\d+\. /.test(t)))});
 T("F.2 Validación en tiempo real: marca el campo, explica y se limpia al corregir",()=>{
  $("modo").value="G";$("modo").onchange();$("c_pr").value="0";$("c_pr").dispatchEvent(new w.Event("input",{bubbles:true}));

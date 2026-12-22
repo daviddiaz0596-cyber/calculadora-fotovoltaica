@@ -36,19 +36,22 @@ a = usuario("inv"); org = val(con(a), "select public.crear_organizacion('Invitac
 paralelo([lambda k=k, i=i: [k.execute("insert into public.invitaciones(org_id,email,rol) values (%s,%s,'lector')", (org, f"i{i}-{j}@x.test")) for j in range(5)] for i, k in enumerate(ks)])
 n = val(su, "select count(*) from public.invitaciones where org_id=%s", (org,)); T("D03 El límite de 50 invitaciones resiste peticiones simultáneas", n > 50 and f"quedaron {n} invitaciones pendientes")
 
-# D04-D05: edición simultánea y borrado de cuentas
-p = val(con(a), "insert into public.proyectos(org_id,nombre,modo,datos) values (%s,'Compartido','G','{\"v\":0}') returning id::text", (org,)); b = usuario("col"); su.execute("insert into public.miembros values (%s,%s,'ingeniero')", (org, b)); ka, kb = con(a), con(b)
-for k in (ka, kb): k.execute("select datos from public.proyectos where id=%s", (p,))
+# D04-D05: edición simultánea (como la hace la app: solo guarda si la versión abierta sigue vigente) y borrado de cuentas
+p = val(con(a), "insert into public.proyectos(org_id,nombre,modo,datos) values (%s,'Compartido','G','{\"v\":0}') returning id::text", (org,)); b = usuario("col"); su.execute("insert into public.miembros values (%s,%s,'admin')", (org, b)); ka, kb = con(a), con(b)
+va, vb = (val(k, "select actualizado::text from public.proyectos where id=%s", (p,)) for k in (ka, kb)); ed = lambda k, v, q: (k.execute("update public.proyectos set datos=%s where id=%s and actualizado=%s", (json.dumps({"v": q}), p, v)), k.rowcount)[1]
+r = paralelo([lambda: ed(ka, va, "Ana"), lambda: ed(kb, vb, "Luis")]); T("D04 Dos personas editan el mismo proyecto: solo una guarda y la otra recibe el conflicto", sorted(r, key=str) != [0, 1] and f"filas guardadas: {r}")
 G = "insert into public.proyectos(org_id,nombre,modo,datos) values (%s,'Compartido','G',%s) on conflict (org_id,nombre) do update set datos=excluded.datos"
-ka.execute(G, (org, '{"v":"cambios de Ana"}')); kb.execute(G, (org, '{"v":"cambios de Luis"}'))
-fin = val(su, "select datos->>'v' from public.proyectos where id=%s", (p,)); copia = val(su, "select count(*) from public.auditoria where detalle::text like '%%cambios de Ana%%'")
-T("D04 Dos personas editan el mismo proyecto: no se pierden cambios en silencio", fin == "cambios de Luis" and not copia and "la segunda versión borró la primera sin error y no queda copia (la auditoría solo guarda el nombre)")
 def borrar(uid):
-    try: su.execute("delete from auth.users where id=%s", (uid,)); return ""
+    try: con(uid).execute("select public.eliminar_mi_cuenta()"); return "" if val(su, "select count(*) from auth.users where id=%s", (uid,)) == 0 else "la cuenta sigue existiendo"
     except psycopg2.Error as e: return str(e).split("\n")[0]
 c = usuario("solo"); val(con(c), "select public.crear_organizacion('Unipersonal')"); e1 = borrar(c)
 con(b).execute("insert into public.proyectos(org_id,nombre,modo,datos) values (%s,'De b','G','{}')", (org,)); e2 = borrar(b)
-T("D05 Se puede eliminar la cuenta de un usuario", (e1 or e2) and f"único admin: {e1 or 'ok'} | autor de proyectos: {e2 or 'ok'}")
+T("D05 Se puede eliminar la cuenta de un usuario", (e1 or e2) and f"único miembro: {e1 or 'ok'} | autor de proyectos: {e2 or 'ok'}")
+sin = 0
+for _ in range(10):
+    x, y = usuario("x"), usuario("y"); o = val(con(x), "select public.crear_organizacion('Salen los dos')"); su.execute("insert into public.miembros values (%s,%s,'admin')", (o, y)); paralelo([lambda: borrar(x), lambda: borrar(y)])
+    sin += val(su, "select count(*) from public.organizaciones e where id=%s and not exists (select 1 from public.miembros where org_id=e.id)", (o,))
+T("D09 Dos miembros eliminan su cuenta a la vez: no queda una empresa sin dueño", sin and f"{sin} de 10 empresas huérfanas")
 
 # D06-D08: volumen (300 empresas, 60 000 proyectos) y 40 usuarios a la vez
 su.execute("set session_replication_role=replica")
@@ -67,4 +70,4 @@ k = con(us[0][1]); t = time.perf_counter(); n = val(k, "select count(*) from pub
 T("D07 Consultar proyectos SIN filtrar por empresa no recorre toda la base", s > 20 * s2 and s > .1 and f"{s*1e3:.0f} ms frente a {s2*1e3:.1f} ms con filtro; solo ve los suyos ({n}), pero la base evalúa el permiso fila por fila en las 60 000")
 k.execute("select tablename||'('||string_agg(split_part(indexdef,'USING ',2),'; ')||')' from pg_indexes where schemaname='public' group by tablename"); ix = " ".join(x[0] for x in k.fetchall())
 T("D08 Hay índices para buscar por usuario y para la auditoría", ("btree (user_id" not in ix or "btree (org_id, fecha" not in ix) and "faltan miembros(user_id) y auditoria(org_id, fecha): esas búsquedas recorren la tabla completa")
-print(f"\n{mal} comprobaciones fallidas de 8"); sys.exit(1 if mal else 0)
+print(f"\n{mal} comprobaciones fallidas de 9"); sys.exit(1 if mal else 0)

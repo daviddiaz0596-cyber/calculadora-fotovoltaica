@@ -1,27 +1,33 @@
-# Genera index.html (solo local), deploy/index.html (nube + PWA) y ../demo_registro.html a partir de los .js
-import re
-h=open("index.html",encoding="utf-8").read(); head=h.split("<script>")[0]
-demo=open("../demo_registro.html",encoding="utf-8").read()
-banner=re.search(r'<div style="background:#fff3cd.*?</div>',demo,re.S).group(0)
-fake=re.search(r'(const DB=.*?window\.supabase=\{createClient:\(\)=>FAKE\};\n)',demo,re.S).group(1)
-if 'id="portada"' not in head:
-    head=head.replace('<header class="top">','<div id="portada" class="portada" hidden></div>\n<div id="app"><header class="top">',1).replace("</main>","</main></div>",1)
-    head=head.replace("</style>","[hidden]{display:none!important}.portada{min-height:100vh;display:grid;place-items:center;padding:16px;background:var(--navy);border-bottom:4px solid var(--sun)}.pt{width:100%;max-width:420px}.pt h1{color:#fff;text-align:center}.pt .sub{text-align:center;margin-bottom:16px}.f1{display:grid;gap:8px;margin:8px 0}</style>",1)
-src=lambda f:open(f,encoding="utf-8").read().replace('if(typeof module!=="undefined")module.exports={calc,C,valores};',"")+"\n"
-js=''.join(src(f) for f in ("config.js","data.js","strings.js","baterias.js","protecciones.js","arquitecturas.js","economia.js","engine.js","cloud.js","ui.js","catalogo.js","normativa.js","cat_ui.js","report.js","tutorial.js"))
-open("index.html","w",encoding="utf-8").write(head+"<script>"+js+"</script></body></html>")
-d=head.replace('<meta name="theme-color" content="#0b2545">','<meta name="theme-color" content="#0b2545"><link rel="manifest" href="manifest.json"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>',1)
-import hashlib
-reg=open("sw_registro.js",encoding="utf-8").read()
-cfg=open("config_deploy.js",encoding="utf-8").read().strip().splitlines()[-1]
-js_dep=js.replace('window.FV_CONFIG={url:"",key:""};',cfg,1)
-assert cfg in js_dep
-deploy_html=d+"<script>"+js_dep+reg+"</script></body></html>"
-open("deploy/index.html","w",encoding="utf-8").write(deploy_html)
-ver=hashlib.sha1(deploy_html.encode("utf-8")).hexdigest()[:10]
-open("deploy/sw.js","w",encoding="utf-8").write(open("sw.template.js",encoding="utf-8").read().replace("__VERSION__",ver))
-import json
-m=json.load(open("deploy/manifest.json",encoding="utf-8")); m.update({"id":"./","start_url":"./","scope":"./"}); json.dump(m,open("deploy/manifest.json","w",encoding="utf-8"),ensure_ascii=False,indent=1)
-dj=js.replace('window.FV_CONFIG={url:"",key:""};','window.FV_CONFIG={url:"demo",key:"demo"};'+fake,1).replace("Te enviamos un correo para confirmar tu cuenta. Luego pulsa Entrar.","Cuenta creada (en la demo no hace falta confirmar el correo). Ahora pulsa Entrar.")
-dh=head.replace('<div id="portada"',banner+'\n<div id="portada"',1).replace("Calculadora fotovoltaica</title>","Demo · Registro de empresas</title>",1)
-open("../demo_registro.html","w",encoding="utf-8").write(dh+"<script>"+dj+"</script></body></html>")
+"""Genera, a partir de plantilla.html y los .js: index.html (solo local), deploy/index.html (nube + PWA), deploy/sw.js y demo/demo_registro.html (nube simulada)."""
+import hashlib, json, os
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
+leer = lambda f: open(f, encoding="utf-8").read()
+def escribir(f, t): open(f, "w", encoding="utf-8", newline="\n").write(t)
+def cambiar(t, a, b):
+    assert t.count(a) == 1, f"se esperaba una vez: {a[:60]}"; return t.replace(a, b)
+FUENTES = ("config.js", "data.js", "strings.js", "baterias.js", "protecciones.js", "arquitecturas.js", "economia.js", "engine.js", "cloud.js", "ui.js", "catalogo.js", "normativa.js", "cat_ui.js", "report.js", "tutorial.js")
+VENDOR = ("vendor/nube-2.121.0.js", "vendor/jspdf-4.2.1.js")  # copias exactas de npm; la versión va en el nombre
+SIN_NUBE = 'window.FV_CONFIG={url:"",key:""};'
+head = leer("plantilla.html")
+js = "".join(leer(f).replace('if(typeof module!=="undefined")module.exports={calc,C,valores};', "") + "\n" for f in FUENTES)
+pagina = lambda h, *s: h + "".join(s) + "</body></html>"
+codigo = lambda t: "<script>" + t + "</script>"
+escribir("index.html", pagina(head, codigo(js)))
+
+tema = '<meta name="theme-color" content="#0b2545">'
+hd = cambiar(head, tema, tema + '<link rel="manifest" href="manifest.json"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">' + "".join(f'<script src="{v}"></script>' for v in VENDOR))
+cfg = leer("config_deploy.js").strip().splitlines()[-1]
+assert cfg.startswith("window.FV_CONFIG=") and "sb_secret" not in cfg and "service_role" not in cfg
+dep = pagina(hd, codigo(cambiar(js, SIN_NUBE, cfg) + leer("sw_registro.js")))
+escribir("deploy/index.html", dep)
+plantilla_sw = cambiar(leer("sw.template.js"), "__VENDOR__", ",".join(f'"{v}"' for v in VENDOR))
+huella = hashlib.sha1(dep.encode() + plantilla_sw.encode())
+for v in VENDOR: huella.update(open("deploy/" + v, "rb").read())
+escribir("deploy/sw.js", plantilla_sw.replace("__VERSION__", huella.hexdigest()[:10]))
+m = json.loads(leer("deploy/manifest.json")); m.update({"id": "./", "start_url": "./", "scope": "./"}); escribir("deploy/manifest.json", json.dumps(m, ensure_ascii=False, indent=1))
+
+banner = '<div style="background:#fff3cd;color:#5c4400;padding:8px 14px;text-align:center">Demostración: los datos se borran al cerrar la página.</div>\n'
+hdemo = cambiar(cambiar(head, '<div id="portada"', banner + '<div id="portada"'), "Calculadora fotovoltaica</title>", "Demo · Registro de empresas</title>")
+jdemo = cambiar(js, SIN_NUBE, 'window.FV_CONFIG={url:"demo",key:"demo"};\n' + leer("demo/nube_simulada.js"))
+jdemo = cambiar(jdemo, "Te enviamos un correo para confirmar tu cuenta. Luego pulsa Entrar.", "Cuenta creada (en la demo no hace falta confirmar el correo). Ahora pulsa Entrar.")
+escribir("demo/demo_registro.html", pagina(hdemo, codigo(jdemo)))

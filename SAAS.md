@@ -3,10 +3,11 @@
 ## Poner en marcha (≈20 min)
 1. Crea un proyecto gratis en https://supabase.com.
 2. **Authentication → Providers → Email**: activa **Confirm email** (obligatorio: las invitaciones se validan por correo).
-3. **SQL Editor**: proyecto nuevo → ejecuta `supabase/schema.sql` (v2). Si ya tenías la v1 → ejecuta `supabase/migracion_v1_a_v2.sql` (se puede repetir sin problema).
+3. **SQL Editor**: proyecto nuevo → ejecuta `supabase/schema.sql` (v3). Si ya tenías la v1 → ejecuta `supabase/migracion_v1_a_v2.sql` y después `supabase/migracion_v2_a_v3.sql`. Si ya tienes la v2 → ejecuta solo `supabase/migracion_v2_a_v3.sql` (se puede repetir; no vuelvas a ejecutar la de v1 después).
 4. **Project Settings → API**: copia *Project URL* y la clave *anon public*. Pégalas en `config.js`
    (`window.FV_CONFIG={url:"...",key:"..."}`) y vuelve a generar `deploy/index.html` (o pégalas directo en su bloque de configuración).
-5. **Authentication → URL Configuration**: pon la URL de tu sitio como *Site URL*.
+5. **Authentication → URL Configuration**: pon la URL de tu sitio como *Site URL* y agrégala también en *Redirect URLs* (la usa «Olvidé mi contraseña»).
+   Para enviar correos a clientes, configura un SMTP propio: el incluido solo envía a miembros del proyecto y muy pocos por hora.
 6. Sube `deploy/` a tu hosting HTTPS. Sin configuración, la app sigue funcionando solo en local.
 
 ## Cómo funciona
@@ -16,8 +17,7 @@
 - La invitación se acepta sola cuando la persona entra con ese mismo correo.
 
 ## Pendiente (fase siguiente)
-Cobro de planes, quitar/cambiar roles desde la interfaz, recuperación de contraseña, y política de privacidad actualizada
-(ahora SÍ se guardan correos y proyectos: ver Ley 1581 y la sección "Seguridad de los datos" de Play Console).
+Cobro de planes. En la política de privacidad faltan el responsable y el correo de contacto.
 
 
 ## Seguridad v2 (probada en PostgreSQL 16)

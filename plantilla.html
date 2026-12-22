@@ -1,0 +1,68 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Calculadora fotovoltaica</title>
+<meta name="claude:search" content="Calculadora para dimensionar instalaciones solares fotovoltaicas on-grid, off-grid e híbridas, monofásicas o trifásicas. Considera el peor mes de irradiación, pérdidas, cables por caída y ampacidad, baterías, consumo por lista de equipos, costos y retorno. Estilo de hoja técnica para instaladores.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0b2545">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet"><style>
+:root{--bg:#eef2f7;--card:#fff;--ink:#0b2545;--mut:#5b6b82;--line:#d5dde8;--navy:#0b2545;--sun:#ffb703;--acc:#1d6fd1;--ok:#0f7a55;--okbg:#e1f7ee;--warn:#9a4a00;--warnbg:#fff0d0;--err:#b00020;--errbg:#ffe1e4;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root:not([data-theme="light"]){color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a1422;--card:#12203a;--ink:#e8eef7;--mut:#98a8c0;--line:#25375a;--navy:#0f2a52;--acc:#6aa9ff;--ok:#4bd6a0;--okbg:#0f3a2c;--warn:#ffc247;--warnbg:#3d2d08;--err:#ff7a85;--errbg:#4a1219}}
+:root[data-theme="dark"]{--bg:#0a1422;--card:#12203a;--ink:#e8eef7;--mut:#98a8c0;--line:#25375a;--navy:#0f2a52;--acc:#6aa9ff;--ok:#4bd6a0;--okbg:#0f3a2c;--warn:#ffc247;--warnbg:#3d2d08;--err:#ff7a85;--errbg:#4a1219;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+header.top{background:var(--navy);color:#fff;border-bottom:4px solid var(--sun);padding:18px 16px 16px;padding-top:calc(18px + env(safe-area-inset-top,0px))}
+header.top>div{max-width:1000px;margin:0 auto}
+h1{font-size:1.45rem;margin:0 0 2px;letter-spacing:.2px}p.sub{color:#c3d1e6;margin:0}
+main{max-width:1000px;margin:0 auto;padding:16px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media(min-width:860px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 2px 10px rgba(11,37,69,.08)}
+h2{font-size:.95rem;margin:18px 0 6px;padding:5px 10px;background:var(--navy);color:#fff;border-left:5px solid var(--sun);border-radius:4px}
+h2:first-child{margin-top:0}
+.meta,.f{display:grid;grid-template-columns:1fr 120px;gap:8px;align-items:center;margin:5px 0}
+.meta{grid-template-columns:1fr 1fr}.modo{margin:10px 0}
+label{font-size:.9rem}
+input,select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:6px;padding:8px}
+input.bad,select.bad{border-color:var(--err);background:var(--errbg);box-shadow:0 0 0 3px var(--errbg)}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.btns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+button{font:inherit;font-weight:600;border-radius:8px;padding:11px 18px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.main{background:var(--sun);border-color:var(--sun);color:#0b2545;flex:1}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:6px}
+.kpi{background:var(--bg);border:1px solid var(--line);border-top:4px solid var(--sun);border-radius:8px;padding:8px 10px}
+.kpi b{display:block;font-size:1.2rem;color:var(--acc)}.kpi span{font-size:.78rem;color:var(--mut)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px dotted var(--line)}
+.row span:first-child{color:var(--mut)}.row span:last-child{text-align:right;font-weight:600}
+.row.tot{background:var(--okbg);padding:6px 8px;border-radius:6px;border:0}.row.tot span{color:var(--ok)}
+.ban{margin:0 0 12px;padding:12px 14px;border-radius:8px;border-left:7px solid;font-size:.92rem}
+.ban ul{margin:6px 0 0;padding-left:20px}.ban.e{background:var(--errbg);border-color:var(--err);color:var(--err)}
+.ban.w{background:var(--warnbg);border-color:var(--warn);color:var(--warn)}.ban.ok{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.vacio{color:var(--mut)}.dis{font-size:.8rem;color:var(--mut);margin-top:14px}
+.eq{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:4px;margin:4px 0}.eq button{padding:4px 8px}
+.sel{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:6px}small{color:var(--mut)}
+[hidden]{display:none!important}.portada{min-height:100vh;display:grid;place-items:center;padding:16px;background:var(--navy);border-bottom:4px solid var(--sun)}.pt{width:100%;max-width:420px}.pt h1{color:#fff;text-align:center}.pt .sub{text-align:center;margin-bottom:16px}.f1{display:grid;gap:8px;margin:8px 0}details.cat{margin:8px 0;border:1px solid var(--line);border-radius:8px;padding:6px 10px}details.cat summary{cursor:pointer;font-weight:600}#cat_form .f{grid-template-columns:1fr 140px}details.mod{margin:10px 0;border:1px solid var(--line);border-radius:10px;padding:4px 10px}details.mod>summary{cursor:pointer;font-weight:700;padding:6px 0;color:var(--ink)}
+.ay{cursor:pointer;color:var(--acc);font-weight:700}.ayt{display:block;color:var(--mut);margin:-2px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.chip{font-size:.78rem;border-radius:999px;padding:3px 10px;border:1px solid;font-weight:600}
+.chip.ok{color:var(--ok);background:var(--okbg);border-color:var(--ok)}.chip.w{color:var(--warn);background:var(--warnbg);border-color:var(--warn)}.chip.e{color:var(--err);background:var(--errbg);border-color:var(--err)}
+.chip.p,.chip.i,.tag.p{color:var(--acc);background:var(--bg);border-color:var(--acc)}.tag{font-size:.7rem;border:1px solid;border-radius:4px;padding:0 5px;margin-right:4px}
+.ban.i{background:var(--bg);border-color:var(--acc);color:var(--ink)}.tut-ver{margin-top:8px;background:transparent;color:#fff;border:1.5px solid #fff;padding:6px 12px;font-size:.85rem}
+#tut{position:fixed;inset:0;z-index:1100;pointer-events:none}#tut.centro{background:rgba(0,0,0,.6);pointer-events:auto}
+.tut-card{pointer-events:auto;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));width:calc(100% - 24px);max-width:520px;background:var(--card);color:var(--ink);border:2px solid var(--sun);border-radius:12px;padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+#tut.arriba .tut-card{bottom:auto;top:calc(12px + env(safe-area-inset-top,0px))}#tut.centro .tut-card{bottom:auto;top:50%;transform:translate(-50%,-50%)}
+.tut-card h3{margin:2px 0 6px;font-size:1.05rem}.tut-card p{margin:0 0 10px;line-height:1.5}.tut-card small{color:var(--mut)}
+.tut-foco{position:relative;z-index:1050;box-shadow:0 0 0 4px var(--sun),0 0 0 100vmax rgba(0,0,0,.55);border-radius:8px}
+button:disabled{opacity:.5;cursor:not-allowed}.per{margin:8px 0}.per small{overflow-wrap:anywhere}#aviso{margin:4px 0}#aviso:empty{display:none}#aviso button{padding:4px 10px}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}</style></head><body><div id="portada" class="portada" hidden></div>
+<div id="app"><header class="top"><div><h1>☀ Calculadora fotovoltaica</h1><p class="sub">On-grid, off-grid e híbrido · monofásico y trifásico · peor mes, cables y baterías</p><button id="tut_ver" type="button" class="tut-ver">? Ver tutorial</button></div></header>
+<main><div class="grid"><section class="card">
+<div id="cuenta" hidden></div>
+<div class="meta"><input id="m_proyecto" placeholder="Proyecto"><input id="m_cliente" placeholder="Cliente"></div>
+<div class="sel"><select id="sel"></select><button id="save" type="button">Guardar proyecto</button></div>
+<p id="aviso" role="status"></p>
+<div class="modo"><select id="modo"><option value="G">On-grid (conectado a red)</option><option value="O">Off-grid (aislado)</option><option value="H">Híbrido</option></select></div>
+<details class="cat"><summary>Catálogo de equipos</summary><div class="sel"><select id="cat_t" aria-label="Categoría"><option value="paneles">Paneles</option><option value="inversores">Inversores</option><option value="baterias">Baterías</option><option value="reguladores">Reguladores</option></select><select id="cat_e" aria-label="Equipo"></select></div><div id="cat_info"></div><div class="btns"><button id="cat_ap" class="main" type="button">Aplicar al cálculo</button><button id="cat_new" type="button">Nuevo</button><button id="cat_ed" type="button">Editar / duplicar</button><button id="cat_del" type="button">Eliminar</button></div><div id="cat_form" hidden></div></details>
+<div id="campos"></div><div id="vivo" aria-live="polite"></div>
+<h2>Consumo por equipos</h2><div id="eqs"></div><div class="btns"><button id="addeq" type="button">+ Equipo</button><button id="useq" type="button">Usar como consumo</button></div><small>Columnas: equipo, W, cantidad, horas al día.</small><p id="eqinfo"></p>
+<div class="btns"><button class="main" id="calc" type="button">Calcular</button></div>
+<h2>Proyectos</h2><div class="btns"><button id="del" type="button">Eliminar seleccionado</button><button id="bk" type="button">Copiar respaldo</button></div>
+<textarea id="imp" rows="2" placeholder="Pega aquí un respaldo para importarlo"></textarea><div class="btns"><button id="imp_btn" type="button">Importar respaldo</button></div>
+</section><section class="card" id="res"><p class="vacio">Llena los datos y pulsa Calcular.</p></section></div></main></div>

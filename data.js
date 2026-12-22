@@ -1,3 +1,5 @@
+// Campos que solo admiten números enteros; los de OPCIONES se muestran como lista.
+const ENTEROS=["fases","n_mppt","strings_mppt","tipo_bat"],OPCIONES={fases:[[1,"1 (monofásica)"],[3,"3 (trifásica)"]],tipo_bat:[[1,"Litio"],[2,"Plomo-ácido"]]};
 // Datos: campos de entrada y equipos tipo. Los equipos son valores TÍPICOS genéricos: reemplaza por la ficha del fabricante.
 const C=[["consumo","Consumo mensual (kWh)",300,1,1e7,"Consumo","GOH"],["cobertura","Cobertura objetivo (%)",100,10,150,"Consumo","GOH"],["frac_bat","Energía que pasa por baterías (%)",40,0,100,"Consumo","H"],["p_pico","Carga simultánea máxima (W)",3000,100,1e6,"Consumo","OH"],
 ["hsp","Horas sol pico (kWh/m²·día)",4.5,1,9,"Sitio","GOH"],["pr","Rendimiento global PR",0.75,0.5,0.95,"Sitio","GOH"],["tmin","Temp. mínima (°C)",15,-40,40,"Sitio","GOH"],["tmax","Temp. máxima (°C)",35,10,60,"Sitio","GOH"],["area_disp","Área disponible (m², 0 = sin límite)",0,0,1e6,"Sitio","GOH"],

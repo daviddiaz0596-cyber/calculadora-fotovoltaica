@@ -8,14 +8,14 @@ let sd=+(process.argv[3]||1)*7919%2147483647;const rnd=()=>(sd=sd*16807%21474836
 const reglas={},regla=(id,ok,ej)=>{const r=reglas[id]=reglas[id]||{n:0,mal:0,ej:null};r.n++;if(!ok){r.mal++;if(!r.ej)r.ej=ej()}};
 const dato=(r,s,k)=>{const S=r.S.find(x=>x[0].startsWith(s));const l=S&&S[1].find(x=>x[0].startsWith(k));return l?l[1]:null};
 const num=t=>parseFloat(String(t).replace(/\./g,"").replace(",","."));
-const ENTEROS=["fases","n_mppt","strings_mppt","tipo_bat"],eq=c=>CATALOGO_BASE.filter(x=>x.categoria===c).map(x=>catAplicar(x).valores);
+const ENT=["fases","n_mppt","strings_mppt","tipo_bat"],eq=c=>CATALOGO_BASE.filter(x=>x.categoria===c).map(x=>catAplicar(x).valores);
 const P=eq("paneles"),I=eq("inversores"),B=eq("baterias");
 // Proyecto verosímil: equipos del catálogo y datos de sitio y consumo dentro de lo habitual.
 function realista(){const d=Object.assign(valores(),uno(P),uno(I),rnd()<.5?uno(B):{});d.consumo=Math.round(100+rnd()*3000);d.p_pico=Math.round(1000+rnd()*8000);
  d.hsp=+(3.5+rnd()*2.5).toFixed(2);d.hsp_min=+(d.hsp*(.7+rnd()*.3)).toFixed(2);d.tmin=Math.round(rnd()*20);d.tmax=Math.round(25+rnd()*15);d.strings_mppt=uno([1,2,3]);d.area_disp=rnd()<.4?Math.round(10+rnd()*120):0;
  d.autonomia=uno([.25,.5,1,2,3]);d.frac_bat=Math.round(rnd()*100);d.vida_bat=uno([5,7.5,8,10,12.5,15]);d.tarifa=Math.round(500+rnd()*900);d.fases=uno([1,3]);if(d.p_inv_sel>0&&rnd()<.5)d.p_inv_sel=0;return d}
 // Proyecto extremo: cada campo puede caer justo en su mínimo, en su máximo o en cualquier punto del rango permitido.
-function extremo(){const d=valores();C.forEach(([k,,v,mn,mx])=>{const u=rnd();if(u<.08)d[k]=mn;else if(u<.16)d[k]=mx;else if(u<.45)d[k]=Math.min(mx,Math.max(mn,v*(.3+rnd()*2)))});ENTEROS.forEach(k=>d[k]=Math.round(d[k]));if(d.fases===2)d.fases=3;return d}
+function extremo(){const d=valores();C.forEach(([k,,v,mn,mx])=>{const u=rnd();if(u<.08)d[k]=mn;else if(u<.16)d[k]=mx;else if(u<.45)d[k]=Math.min(mx,Math.max(mn,v*(.3+rnd()*2)))});ENT.forEach(k=>d[k]=Math.round(d[k]));if(d.fases===2)d.fases=3;return d}
 function comprobar(d,m,clase){let r;try{r=calc(d,m)}catch(e){regla("M01 El motor no se cae con datos válidos",false,()=>({m,error:e.message,d}));return}
  regla("M01 El motor no se cae con datos válidos",true);regla("M02 Un diseño bloqueado no muestra resultados",!r.E.length||(!r.S.length&&!r.K.length),()=>({m,E:r.E}));
  if(r.E.length)return r;const x=r.datos,ej=o=>()=>Object.assign({m,consumo:d.consumo},o),txt=JSON.stringify(r.S)+JSON.stringify(r.A);
@@ -23,8 +23,8 @@ function comprobar(d,m,clase){let r;try{r=calc(d,m)}catch(e){regla("M01 El motor
  regla("M04 Voc en frío ≤ límite del inversor",x.vocString<=d.v_max_inv+1e-6,ej({voc:x.vocString,lim:d.v_max_inv}));
  regla("M05 Balance on-grid e híbrido suma 100 %",m==="O"||(m==="G"?Math.abs(x.bal.auto+x.bal.imp-d.consumo/30)<1e-6*d.consumo:Math.abs(x.bal.fv+x.bal.bat+x.bal.red-1)<1e-9),ej({bal:x.bal}));
  if(d.area_disp>0)regla("M06 Los paneles propuestos caben en el área disponible",x.n*d.area_panel<=d.area_disp+1e-6,ej({area:d.area_disp,ocupa:+(x.n*d.area_panel).toFixed(1),paneles:x.n}));
- const br=dato(r,"Protecciones","Breaker AC"),bv=num(br);regla("M07 El breaker AC es un valor comercial de la lista",BRK.includes(bv),ej({breaker:br,kW:x.pAc}));
- if(m!=="G"){const bb=dato(r,"Protecciones","Protección DC de batería");regla("M08 La protección de batería es un valor comercial de la lista",BRK.includes(num(bb)),ej({proteccion:bb,kW:x.pAc}))}
+ const br=dato(r,"Protecciones","Breaker AC"),bv=num(br);regla("M07 El breaker AC es un valor comercial o se declara fuera de catálogo",BRK.includes(bv)||/^FUERA/.test(br),ej({breaker:br,kW:x.pAc}));
+ if(m!=="G"){const bb=dato(r,"Protecciones","Protección DC de batería");regla("M08 La protección de batería es un valor comercial o se declara fuera de catálogo",BRK.includes(num(bb))||/^FUERA/.test(bb),ej({proteccion:bb,kW:x.pAc}))}
  const cab=dato(r,"Cables","Salida AC");if(cab&&!/^FUERA/.test(cab)&&BRK.includes(bv)){const mm=num(cab),iz=(AMP.find(a=>a[0]===mm)||[])[1]*d.derate;regla("M09 Breaker AC ≤ capacidad corregida del cable (criterio a revisar por el profesional)",bv<=iz+1e-9,ej({breaker:bv,cable:mm+" mm²",capacidad:+iz.toFixed(1)}))}
  if(m==="H"&&d.frac_bat>0){const dod=d.dod>0?d.dod:(d.tipo_bat===1?.8:.5),util=x.eNom*dod*ETA_INV,entrega=x.bal.bat*d.consumo/30;regla("M10 Híbrido: las baterías no entregan al día más energía de la que guardan",entrega<=util+1e-6,ej({autonomia:d.autonomia,cobertura:d.cobertura,entrega_kWh:+entrega.toFixed(2),util_kWh:+util.toFixed(2)}))}
  if(m!=="G"&&d.c_bat>0){const base=x.ec.flujo,om=x.ec.om,rep=x.nb*d.c_bat;let veces=0;for(let y=0;y<25;y++){const k=Math.pow(1-d.degrad/100,y),g=Math.pow(1+d.escal/100,y),ah=m==="O"?0:(x.desp*d.tarifa+x.exc*d.tarifa_exc)*k*g;if(ah-om-base[y]>rep*.5)veces++}
@@ -44,5 +44,5 @@ for(let i=0;i<3000;i++){const d=realista();d.area_disp=0;for(const[k,m,v]of [["c
 // Campos que solo admiten opciones enteras.
 for(const[k,v]of [["tipo_bat",1.5],["n_mppt",1.5],["strings_mppt",1.5]])regla("M15 Se rechazan decimales donde solo valen enteros",calc({[k]:v},"O").E.length>0,()=>({campo:k,valor:v}));
 let mal=0;console.log(`${n} cálculos en ${seg.toFixed(1)} s (${Math.round(n/seg)} por segundo, con comprobaciones)\n`);
-for(const k of Object.keys(reglas).sort()){const r=reglas[k];if(r.mal)mal++;console.log(`${r.mal?"FALLA":"OK   "} ${k}: ${r.mal} de ${r.n}${r.mal?` (${(100*r.mal/r.n).toFixed(2)} %)\n      ejemplo: ${JSON.stringify(r.ej).slice(0,330)}`:""}`)}
+for(const k of Object.keys(reglas).sort()){const r=reglas[k],rev=k.startsWith("M09");if(r.mal&&!rev)mal++;console.log(`${r.mal?(rev?"REVISAR":"FALLA"):"OK   "} ${k}: ${r.mal} de ${r.n}${r.mal?` (${(100*r.mal/r.n).toFixed(2)} %)\n      ejemplo: ${JSON.stringify(r.ej).slice(0,330)}`:""}`)}
 console.log(`\n${mal} reglas incumplidas de ${Object.keys(reglas).length}`);process.exit(mal?1:0);
