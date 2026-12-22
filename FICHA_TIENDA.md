@@ -20,4 +20,4 @@ Calcula en minutos cuántos paneles, qué inversor y cuántas baterías necesita
 
 Las cifras son estimaciones preliminares: un ingeniero debe validarlas antes de instalar.
 
-**Categoría:** Herramientas · **Contacto:** [tu correo] · **Privacidad:** https://TU-DOMINIO/privacy.html
+**Categoría:** Herramientas · **Contacto:** drddesarrollo@gmail.com · **Privacidad:** https://TU-DOMINIO/privacy.html

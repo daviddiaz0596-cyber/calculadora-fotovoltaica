@@ -17,7 +17,7 @@
 - La invitación se acepta sola cuando la persona entra con ese mismo correo.
 
 ## Pendiente (fase siguiente)
-Cobro de planes. En la política de privacidad faltan el responsable y el correo de contacto.
+Cobro de planes.
 
 
 ## Seguridad v2 (probada en PostgreSQL 16)

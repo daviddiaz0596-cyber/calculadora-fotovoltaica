@@ -3,7 +3,7 @@
 ## 1. Alojar la web (HTTPS) con la carpeta `deploy/`
 Sube **todo el contenido de `deploy/`** a un hosting con HTTPS (GitHub Pages, Netlify o Cloudflare Pages, gratis).
 Comprueba en Chrome (F12 → Lighthouse → PWA) que cumple: manifest, service worker, íconos y funciona sin conexión.
-La política de privacidad queda en `https://TU-DOMINIO/privacy.html` (pon tu correo en ella).
+La política de privacidad queda en `https://TU-DOMINIO/privacy.html`.
 
 ## 2. Generar el paquete Android (AAB)
 Entra en https://www.pwabuilder.com, pega tu URL → "Package for stores" → Android.
