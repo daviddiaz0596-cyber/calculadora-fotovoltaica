@@ -35,5 +35,9 @@ await T("E.6 Sesión, autenticación y datos de la nube NO se interceptan ni se 
   const r=new Request(u);Object.defineProperty(r,"mode",{value:"cors"});assert.equal(await E.evt("fetch",{request:r}),null,u)}
  assert.equal(await E.evt("fetch",{request:peticion("/x","cors","POST")}),null,"POST no se intercepta");
  assert.ok(![...Object.values(E.alm)[0].m.keys()].some(k=>/supabase|auth|rest/.test(k)))});
+await T("E.8 Visitar la política de privacidad no reemplaza la app guardada sin conexión",async()=>{const E=entorno();await E.evt("install");await E.evt("fetch",{request:peticion("/privacy.html","navigate")});E.setOnline(false);
+ const r=await E.evt("fetch",{request:peticion("/","navigate")});assert.ok((await r.text()).includes("index.html"))});
+await T("E.9 Las librerías van con la app: sin scripts de otros sitios y precargadas",async()=>{const html=fs.readFileSync(path.join(dir,"index.html"),"utf8"),src=[...html.matchAll(/<script src="([^"]+)"/g)].map(x=>x[1]);assert.equal(src.length,2);
+ const E=entorno();await E.evt("install");src.forEach(s=>{assert.ok(!/^https?:/.test(s)&&fs.existsSync(path.join(dir,s)),s);assert.ok([...Object.values(E.alm)[0].m.keys()].includes(BASE+s),"precarga "+s)})});
 await T("E.7 Actualización: el mensaje 'saltar' activa la versión nueva",async()=>{const E=entorno();await E.evt("message",{data:"saltar"});assert.ok(E.self.saltado)});
 })().catch(e=>{console.error("FALLO",e);process.exit(1)});

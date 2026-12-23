@@ -1,0 +1,21 @@
+// Nube simulada en memoria para la demostración y las pruebas: imita lo que la app usa de Supabase. No envía nada a internet.
+const DB={usuarios:[],organizaciones:[],miembros:[],invitaciones:[],proyectos:[],n:0,sesion:null};
+const FAKE=(()=>{const id=p=>p+(++DB.n),yo=()=>DB.usuarios.find(u=>u.id===DB.sesion),bien=d=>({data:d,error:null}),falla=(m,code)=>({data:null,error:{message:m,code}}),rol=o=>(DB.miembros.find(m=>m.org_id===o&&m.user_id===DB.sesion)||{}).rol,copia=x=>JSON.parse(JSON.stringify(x));
+ const rpcs={aceptar_invitaciones(){const u=yo();if(!u)return bien(0);const mias=DB.invitaciones.filter(i=>i.email===u.email);mias.forEach(i=>{if(!DB.miembros.some(m=>m.org_id===i.org_id&&m.user_id===u.id))DB.miembros.push({org_id:i.org_id,user_id:u.id,rol:i.rol})});DB.invitaciones=DB.invitaciones.filter(i=>i.email!==u.email);return bien(mias.length)},
+  crear_organizacion({p_nombre}){const o={id:id("o"),nombre:p_nombre};DB.organizaciones.push(o);DB.miembros.push({org_id:o.id,user_id:DB.sesion,rol:"admin"});return bien(o.id)},
+  listar_miembros({p_org}){return bien(rol(p_org)==="admin"?DB.miembros.filter(m=>m.org_id===p_org).map(m=>({user_id:m.user_id,rol:m.rol,email:DB.usuarios.find(u=>u.id===m.user_id).email})):[])},
+  eliminar_mi_cuenta(){const y=DB.sesion;for(const m of DB.miembros.filter(m=>m.user_id===y)){const otros=DB.miembros.filter(x=>x.org_id===m.org_id&&x.user_id!==y);if(m.rol==="admin"&&otros.length&&!otros.some(x=>x.rol==="admin"))return falla("Antes de eliminar tu cuenta, nombra otro administrador")}
+   for(const m of DB.miembros.filter(m=>m.user_id===y))if(!DB.miembros.some(x=>x.org_id===m.org_id&&x.user_id!==y)){DB.organizaciones=DB.organizaciones.filter(o=>o.id!==m.org_id);DB.proyectos=DB.proyectos.filter(p=>p.org_id!==m.org_id)}
+   DB.miembros=DB.miembros.filter(m=>m.user_id!==y);DB.usuarios=DB.usuarios.filter(u=>u.id!==y);return bien(null)}};
+ function from(t){const f=[];let acc="select",fila,uno=false,ran=null;const q={select(){return q},eq(k,v){f.push([k,v]);return q},order(){return q},range(a,b){ran=[a,b];return q},single(){uno=true;return q},insert(x){acc="insert";fila=x;return q},update(x){acc="update";fila=x;return q},upsert(x){acc="upsert";fila=x;return q},delete(){acc="delete";return q},then(a,b){return Promise.resolve().then(hacer).then(a,b)}};
+  const hacer=()=>{const pasa=x=>f.every(([k,v])=>x[k]===v)&&(t!=="proyectos"||rol(x.org_id));let l=DB[t].filter(pasa);const escribe=["admin","ingeniero"].includes(rol(acc==="insert"?fila.org_id:(l[0]||{}).org_id));
+   if(acc==="insert"){if(!escribe)return falla("Sin permiso");if(DB[t].some(x=>x.org_id===fila.org_id&&x.nombre===fila.nombre))return falla("duplicado","23505");const n={id:id("p"),creado_por:DB.sesion,...copia(fila),actualizado:"v"+(++DB.n)};DB[t].push(n);return bien([copia(n)])}
+   if(acc==="upsert"){const i=DB[t].findIndex(x=>x.org_id===fila.org_id&&x.email===fila.email);i<0?DB[t].push(copia(fila)):Object.assign(DB[t][i],copia(fila));return bien(null)}
+   if(acc==="update"){if(t==="proyectos"&&!escribe)return bien([]);l.forEach(x=>Object.assign(x,copia(fila),t==="proyectos"?{actualizado:"v"+(++DB.n)}:{}));return bien(copia(l))}
+   if(acc==="delete"){DB[t]=DB[t].filter(x=>!l.includes(x));return bien(copia(l))}
+   if(t==="miembros")l=l.map(m=>({...m,organizaciones:DB.organizaciones.find(o=>o.id===m.org_id)}));if(uno)return l[0]?bien(copia(l[0])):falla("No encontrado");return{data:copia(ran?l.slice(ran[0],Math.min(ran[1]+1,ran[0]+1000)):l.slice(0,1000)),count:l.length,error:null}};return q}
+ return{auth:{onAuthStateChange(){return{data:{}}},async getSession(){const u=yo();return bien({session:u?{user:{id:u.id,email:u.email}}:null})},
+  async signUp({email,password}){if(DB.usuarios.some(u=>u.email===email))return falla("El correo ya está registrado");DB.usuarios.push({id:id("u"),email:email.toLowerCase(),password});return bien({})},
+  async signInWithPassword({email,password}){const u=DB.usuarios.find(x=>x.email===email&&x.password===password);if(!u)return falla("Correo o contraseña incorrectos");DB.sesion=u.id;return bien({})},
+  async signOut(){DB.sesion=null;return{error:null}},async resetPasswordForEmail(){return bien({})},async updateUser({password}){yo().password=password;return bien({})}},rpc:async(n,a)=>rpcs[n](a||{}),from}})();
+window.supabase={createClient:()=>FAKE};

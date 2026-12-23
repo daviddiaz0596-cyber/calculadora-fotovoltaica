@@ -4,7 +4,7 @@ const esperar=ms=>new Promise(r=>setTimeout(r,ms));
 function pagina(f,previo){const html=fs.readFileSync(__dirname+"/"+f,"utf8"),dom=new JSDOM(html,{runScripts:"outside-only",pretendToBeVisual:true,url:"https://x.test/"}),w=dom.window;
  w.Element.prototype.scrollIntoView=()=>{};w.scrollTo=()=>{};w.matchMedia=()=>({matches:false});if(previo)previo(w);w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]);return w}
 const T=async(n,f)=>{await f();console.log("OK",n)};
-const IDX="../index.html",DEMO="../../demo_registro.html",VISTO=w=>w.localStorage.setItem("fv_tutorial_v1:local","1");
+const IDX="../index.html",DEMO="../demo/demo_registro.html",VISTO=w=>w.localStorage.setItem("fv_tutorial_v1:local","1");
 (async()=>{
 let w=pagina(IDX),$=id=>w.document.getElementById(id),Q=s=>[...w.document.querySelectorAll(s)];
 await T("TUT.1 Primera visita: se abre solo con el paso 1, accesible y sin resaltar nada",async()=>{

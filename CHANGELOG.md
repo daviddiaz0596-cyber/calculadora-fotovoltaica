@@ -1,3 +1,14 @@
+# Versión 2.1.1 (motor de cálculo v2.1.1)
+
+Corrige los errores encontrados en la prueba de estrés del 22/12/2026. **Antes de publicarla hay que ejecutar `supabase/migracion_v2_a_v3.sql`.**
+
+- **Motor:** elige distribuciones de strings que cumplen la corriente por MPPT; nunca propone más paneles de los que caben; el híbrido no entrega más energía de la que guarda el banco; reposiciones de baterías con vida útil decimal; TIR mayor de 100 %; protecciones por encima de 600 A «fuera de catálogo»; los campos de opción exigen enteros.
+- **Interfaz:** conserva lo escrito al cambiar de sistema; los proyectos antiguos no heredan datos; el resultado se marca como desactualizado y no se exporta; un equipo modificado a mano pierde el estado «Verificado»; guardar no pisa proyectos sin confirmar y detecta cambios de otra persona; no se guardan campos vacíos; respaldos y consumos validados; todos los proyectos de la empresa en la lista.
+- **Cuenta:** uso sin internet con la sesión abierta, recuperar contraseña, eliminar cuenta, personas y roles.
+- **Base de datos (v3):** último administrador y límites protegidos ante peticiones simultáneas, índices, permisos evaluados una vez por consulta, borrado de cuentas.
+- **Publicación:** las librerías van con la app (`deploy/vendor/`), actualizadas; GitHub ejecuta las pruebas y no publica si alguna falla.
+- **Conductores (motor 2.1.1):** el cable de la salida AC sube de calibre cuando el breaker supera su capacidad corregida. Criterio conservador elegido por el responsable; lo debe confirmar un profesional.
+
 # Versión 2.0.0 (motor de cálculo v2.0.0)
 
 Copia de seguridad de la 1.0: `../calculadora_js_v1_respaldo.zip`. Proyectos guardados con el formato anterior siguen abriéndose (los campos nuevos toman valores por defecto) y con los valores por defecto los tres sistemas dan el mismo dimensionamiento que en la 1.0.

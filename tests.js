@@ -9,7 +9,7 @@ assert.ok(calc({fases:2},"G").E.length>0);
 const t1=calc({fases:3,v_ac:208},"G"),t0=calc({},"G");assert.ok(t1.S.length&&!t1.E.length);
 assert.ok(calc({v_max_inv:50,v_max_mppt:50,v_min_mppt:10},"G").E.some(a=>a.includes("incompatibles")),"incompatibilidad de tensión bloquea el diseño");
 let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
-for(let i=0;i<2000;i++){const d={};C.forEach(c=>d[c[0]]=c[3]+rnd()*Math.min(c[4]-c[3],1000*Math.max(1,Math.abs(c[2]))));["G","O","H"].forEach(m=>calc(d,m))}
+for(let i=0;i<2000;i++){const d={};C.forEach(c=>d[c[0]]=c[3]+rnd()*Math.min(c[4]-c[3],1000*Math.max(1,Math.abs(c[2]))));if(i%2)ENTEROS.forEach(k=>d[k]=Math.round(d[k]));["G","O","H"].forEach(m=>calc(d,m))}
 
 // ===== FASE B1: equipos con datos verificados (fichas) y resultados esperados calculados a mano =====
 const JA540={p_panel:540,voc:49.60,vmp:41.64,isc:13.86,imp:12.97,coef_voc:-0.275,coef_pmax:-0.35,coef_isc:0.045,noct:45,area_panel:2.584};
@@ -142,4 +142,26 @@ T("D.10 Propiedades (arquitecturas): economía finita y balance híbrido suma 10
 T("N.1 Registro de normativa: campos obligatorios, ninguna entrada marcada como verificada, sin numerales colombianos inventados",()=>{
  NORMAS.forEach(n=>{["norma","edicion","numeral","parametro","aplicacion"].forEach(k=>assert.ok(k in n,n.id+":"+k));assert.equal(n.estado,"pendiente_revision",n.id);assert.equal(n.numeral,null,"sin numeral verificado: "+n.id)});
  assert.ok(NORMAS.some(n=>/RETIE/.test(n.norma))&&NORMAS.some(n=>/NTC 2050/.test(n.norma)))});
+
+// ===== Versión 2.1: errores encontrados en la prueba de estrés =====
+T("R.1 740 kWh/mes con datos de fábrica: no se bloquea por corriente (8 en serie × 2) y respeta la Isc por MPPT",()=>{
+ const r=calc({consumo:740},"G");assert.equal(r.E.length,0);assert.equal(r.datos.se,8);assert.equal(r.datos.pa,2)});
+T("R.2 Área limitada: los paneles instalados caben y se avisa la menor cobertura",()=>{
+ const r=calc({consumo:1000,area_disp:30},"G");assert.equal(r.E.length,0);assert.ok(r.datos.n*2.58<=30&&r.datos.n===10);assert.ok(r.A.some(a=>a.includes("cobertura será menor")));
+ assert.ok(calc({area_disp:6},"G").E.some(a=>a.includes("en serie")),"área menor que la serie mínima")});
+T("R.3 Por encima de 600 A no se inventa un breaker",()=>{
+ const s=JSON.stringify(calc({p_inv_sel:900},"G").S);assert.ok(s.includes('"Breaker AC","FUERA DE CATÁLOGO')&&!s.includes('"Breaker AC","4688'))});
+T("R.4 Híbrido con 0,25 días de autonomía: la batería entrega solo lo que guarda y la red cubre el resto",()=>{
+ const r=calc({autonomia:0.25,ah_bat:10,frac_bat:80},"H"),x=r.datos;assert.equal(r.E.length,0);const tope=x.eNom*0.8*0.92;
+ assert.ok(x.bal.bat*10<=tope+1e-9&&cerca(x.bal.fv+x.bal.bat+x.bal.red,1,1e-9));assert.ok(r.A.some(a=>a.includes("el banco entrega como máximo")))});
+T("R.5 Vida útil de 7,5 años: 3 reposiciones (años 8, 15 y 23); 12,5 años: 1; 25 años: 0",()=>{
+ const años=v=>{const o=[];for(let y=1;y<=25;y++)for(let k=reposiciones(v,y,25);k>0;k--)o.push(y);return o};
+ assert.deepEqual(años(7.5),[8,15,23]);assert.deepEqual(años(12.5),[13]);assert.deepEqual(años(25),[]);assert.deepEqual(años(10),[10,20])});
+T("R.6 TIR mayor que 100 %: flujo constante de 3 veces la inversión → 300 %",()=>{
+ const e=economia(ECd,{...EC,desp:15000});assert.ok(cerca(e.tir,3,1e-6))});
+T("R.7 Decimales en campos de opción se rechazan",()=>{["tipo_bat","n_mppt","strings_mppt"].forEach(k=>assert.ok(calc({[k]:1.5},"O").B.includes(k),k));assert.equal(calc({tipo_bat:1.5},"G").E.length,0,"no aplica en on-grid")});
+T("R.8 Salida AC: la capacidad corregida del cable nunca es menor que el breaker (criterio elegido el 23/12/2026)",()=>{
+ // 4,5 kW a 240 V: 18,75 A × 1,25 = 23,4 A → breaker 25 A; con factor 0,8 un cable de 4 mm² (30 A) queda en 24 A: debe subir a 6 mm²
+ const s=calc({p_inv_sel:4.5},"G").S,fila=(t,k)=>s.find(x=>x[0].startsWith(t))[1].find(x=>x[0].startsWith(k))[1];
+ assert.ok(fila("Protecciones","Breaker AC").startsWith("25 A"));assert.ok(fila("Cables","Salida AC").startsWith("6 mm²"))});
 console.log("TODAS LAS PRUEBAS OK");

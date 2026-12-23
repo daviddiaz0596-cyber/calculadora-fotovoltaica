@@ -1,11 +1,11 @@
 const {JSDOM}=require("jsdom");const fs=require("fs");const assert=require("assert");
-const mk=f=>{const html=fs.readFileSync(__dirname+"/../../"+f,"utf8");const w=new JSDOM(html,{runScripts:"outside-only",pretendToBeVisual:true,url:"https://x.test/"}).window;w.Element.prototype.scrollIntoView=()=>{};w.scrollTo=()=>{};w.matchMedia=()=>({matches:false});w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]+";window.Cloud=Cloud;");return w};
+const mk=f=>{const html=fs.readFileSync(__dirname+"/../"+f,"utf8");const w=new JSDOM(html,{runScripts:"outside-only",pretendToBeVisual:true,url:"https://x.test/"}).window;w.Element.prototype.scrollIntoView=()=>{};w.scrollTo=()=>{};w.matchMedia=()=>({matches:false});w.eval(html.match(/<script>([\s\S]*)<\/script>/)[1]+";window.Cloud=Cloud;");return w};
 const t=()=>new Promise(r=>setTimeout(r,20));
 (async()=>{
 // local (sin nube): la calculadora se ve directo
-let w=mk("calculadora_js/index.html");await t();assert.ok(w.document.getElementById("portada").hidden&&!w.document.getElementById("app").hidden);console.log("LOCAL_DIRECTO_OK");
+let w=mk("index.html");await t();assert.ok(w.document.getElementById("portada").hidden&&!w.document.getElementById("app").hidden);console.log("LOCAL_DIRECTO_OK");
 // demo: primero el registro
-w=mk("demo_registro.html");const $=id=>w.document.getElementById(id);await t();
+w=mk("demo/demo_registro.html");const $=id=>w.document.getElementById(id);await t();
 assert.ok(!$("portada").hidden&&$("app").hidden,"portada primero");assert.ok($("pt_in"));
 $("pt_in").onclick();await t();assert.ok($("pt_msg").textContent.includes("No se pudo entrar"));
 $("pt_m").value="ana@e.co";$("pt_p").value="corta";$("pt_reg").onclick();await t();assert.ok($("pt_msg").textContent.includes("8 caracteres"));

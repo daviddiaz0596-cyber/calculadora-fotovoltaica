@@ -3,7 +3,7 @@
 ## 1. Alojar la web (HTTPS) con la carpeta `deploy/`
 Sube **todo el contenido de `deploy/`** a un hosting con HTTPS (GitHub Pages, Netlify o Cloudflare Pages, gratis).
 Comprueba en Chrome (F12 → Lighthouse → PWA) que cumple: manifest, service worker, íconos y funciona sin conexión.
-La política de privacidad queda en `https://TU-DOMINIO/privacy.html` (pon tu correo en ella).
+La política de privacidad queda en `https://TU-DOMINIO/privacy.html`.
 
 ## 2. Generar el paquete Android (AAB)
 Entra en https://www.pwabuilder.com, pega tu URL → "Package for stores" → Android.
@@ -21,7 +21,9 @@ Publica `https://TU-DOMINIO/.well-known/assetlinks.json` con el modelo de `deplo
 - Crea la app → sube el `.aab` a una pista de **prueba cerrada**.
 - Ficha: textos de `FICHA_TIENDA.md`, ícono 512×512 (`deploy/icons/icon-512.png`), gráfico de función 1024×500 (`deploy/icons/feature-graphic-1024x500.png`) y **capturas de pantalla reales** (mínimo 2, tómalas desde tu celular).
 - Política de privacidad: la URL del paso 1.
-- Seguridad de los datos: "no recopila ni comparte datos". Clasificación de contenido y público objetivo: adultos.
+- Seguridad de los datos: declara que **sí recopila** correo electrónico (cuenta), nombre de la empresa y proyectos (contenido del usuario), con cifrado en tránsito y opción de eliminarlos. Revisa cada respuesta con la política de privacidad.
+- Eliminación de cuenta: dentro de la app, en «Cuenta de empresa → Eliminar mi cuenta»; enlace web: `https://TU-DOMINIO/eliminar-cuenta.html`.
+- Clasificación de contenido y público objetivo: adultos.
 
 ## 4b. Si tu cuenta es personal y nueva
 Debes hacer una prueba cerrada con al menos 12 testers durante 14 días seguidos antes de pedir producción.
