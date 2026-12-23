@@ -160,4 +160,8 @@ T("R.5 Vida útil de 7,5 años: 3 reposiciones (años 8, 15 y 23); 12,5 años: 1
 T("R.6 TIR mayor que 100 %: flujo constante de 3 veces la inversión → 300 %",()=>{
  const e=economia(ECd,{...EC,desp:15000});assert.ok(cerca(e.tir,3,1e-6))});
 T("R.7 Decimales en campos de opción se rechazan",()=>{["tipo_bat","n_mppt","strings_mppt"].forEach(k=>assert.ok(calc({[k]:1.5},"O").B.includes(k),k));assert.equal(calc({tipo_bat:1.5},"G").E.length,0,"no aplica en on-grid")});
+T("R.8 Salida AC: la capacidad corregida del cable nunca es menor que el breaker (criterio elegido el 23/12/2026)",()=>{
+ // 4,5 kW a 240 V: 18,75 A × 1,25 = 23,4 A → breaker 25 A; con factor 0,8 un cable de 4 mm² (30 A) queda en 24 A: debe subir a 6 mm²
+ const s=calc({p_inv_sel:4.5},"G").S,fila=(t,k)=>s.find(x=>x[0].startsWith(t))[1].find(x=>x[0].startsWith(k))[1];
+ assert.ok(fila("Protecciones","Breaker AC").startsWith("25 A"));assert.ok(fila("Cables","Salida AC").startsWith("6 mm²"))});
 console.log("TODAS LAS PRUEBAS OK");

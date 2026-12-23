@@ -1,4 +1,4 @@
-const MOTOR_VERSION="2.1.0";
+const MOTOR_VERSION="2.1.1";
 // Motor de cálculo (una sola fuente). Sin interfaz: se prueba con `node tests.js`.
 const SIG=48,SEC=[2.5,4,6,10,16,25,35,50,70,95,120,150,185,240],FUS=[10,12,15,20,25,30],BRK=[15,20,25,30,40,50,60,70,80,90,100,125,150,175,200,250,300,400,500,600],REG=[20,30,40,60,80,100,150,200],ETA_INV=.92;
 // Ampacidad Cu 90 °C (NEC 310.16, ≤30 °C), tamaño comercial mm² → A. Verificar terminales a 75 °C.
@@ -44,9 +44,9 @@ const D=(L,I,dv,k,Id,mn)=>{const r=conductor(L,I,dv,k,Id,d.derate);if(r.ok&&mn)r
 const vdc=d.caida_dc/100*se*d.vmp,cb=[];
 cb.push(filaCable(d.l_comb>0?"1. Panel → caja combinadora (DC)":"Panel → inversor (DC string)",D(d.l_dc,d.imp,vdc,2,1.56*st.iscC,4)));
 if(d.l_comb>0&&pa>1)cb.push(filaCable("2. Caja combinadora → inversor (DC)",D(d.l_comb,pm*d.imp,vdc,2,1.56*pm*st.iscC,4)));
-cb.push(filaCable("Salida AC inversor → tablero",D(d.l_ac,iAc,d.caida_ac/100*d.v_ac,d.fases===3?Math.sqrt(3):2,1.25*iAc)));
+cb.push(filaCable("Salida AC inversor → tablero",D(d.l_ac,iAc,d.caida_ac/100*d.v_ac,d.fases===3?Math.sqrt(3):2,Math.max(1.25*iAc,BRK.find(x=>x>=1.25*iAc-1e-9)||0)))) // el cable soporta al menos la corriente del breaker;
 if(off)cb.push(filaCable("Batería → inversor (DC)",D(d.l_bat,iB,d.caida_bat/100*d.v_banco,2,1.25*iB)));
-cb.push(["Criterio","Caída por tramo (la total es la suma); ampacidad a 90 °C con el factor de corrección ingresado. Verifica terminales a 75 °C y NTC 2050."]);S.push(["Cables (cobre)",cb]);
+cb.push(["Criterio","Caída por tramo (la total es la suma); ampacidad a 90 °C con el factor de corrección ingresado. En la salida AC, la capacidad corregida del cable es igual o mayor que el breaker. Verifica terminales a 75 °C y NTC 2050."]);S.push(["Cables (cobre)",cb]);
 S.push(["Protecciones (recomendaciones sujetas a validación normativa y técnica)",[["Interruptor/seccionador DC por MPPT",`${brk(1.25*st.iM).replace(/^(\d)/,"≥ $1")} DC y tensión asignada ≥ ${f(se*st.vocF,0)} V DC`],["Breaker AC",`${brk(1.25*iAc)}; poder de corte: PENDIENTE (corriente de cortocircuito de la red)`],...(off?[["Protección DC de batería",`${brk(1.25*iB)}; poder de corte: PENDIENTE (Icc de la batería según ficha)`]]:[]),["DPS (SPD) DC y AC","Recomendados; tensión de operación continua DC ≥ Voc en frío del string"],["Seccionamiento","Seccionador DC y AC accesible: verificar el requisito aplicable"],["Puesta a tierra","PENDIENTE de diseño y revisión por profesional competente"],["Coordinación de protecciones","PENDIENTE de estudio por profesional competente"]]]);
 const gd=pr*d.hsp*prE,gm=gd*30,ga=gd*365;
 S.push(["Producción (promedio anual)",[["Generación diaria",f(gd)+" kWh"],["Generación mensual",`${f(gm,0)} kWh (${f(100*gm/d.consumo,0)}% del consumo)`],["Generación anual",f(ga,0)+" kWh"]]]);

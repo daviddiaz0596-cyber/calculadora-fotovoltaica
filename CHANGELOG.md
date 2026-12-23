@@ -1,4 +1,4 @@
-# Versión 2.1.0 (motor de cálculo v2.1.0)
+# Versión 2.1.1 (motor de cálculo v2.1.1)
 
 Corrige los errores encontrados en la prueba de estrés del 22/12/2026. **Antes de publicarla hay que ejecutar `supabase/migracion_v2_a_v3.sql`.**
 
@@ -7,7 +7,7 @@ Corrige los errores encontrados en la prueba de estrés del 22/12/2026. **Antes 
 - **Cuenta:** uso sin internet con la sesión abierta, recuperar contraseña, eliminar cuenta, personas y roles.
 - **Base de datos (v3):** último administrador y límites protegidos ante peticiones simultáneas, índices, permisos evaluados una vez por consulta, borrado de cuentas.
 - **Publicación:** las librerías van con la app (`deploy/vendor/`), actualizadas; GitHub ejecuta las pruebas y no publica si alguna falla.
-- **Por decidir con un profesional:** si el breaker AC puede superar la capacidad corregida del cable (comprobación M09 de `pruebas_estres/`).
+- **Conductores (motor 2.1.1):** el cable de la salida AC sube de calibre cuando el breaker supera su capacidad corregida. Criterio conservador elegido por el responsable; lo debe confirmar un profesional.
 
 # Versión 2.0.0 (motor de cálculo v2.0.0)
 

@@ -11,7 +11,7 @@ Limitaciones: modelo NOCT simplificado; sin sombreado ni mismatch; coeficientes 
 
 # Fórmulas (etapa B2)
 - **Conductor**: S_caída = k·L·I/(σ·ΔV), con k = 2 (DC/monofásico) o √3 (trifásico), σ = 48 m/Ω·mm² (Cu ≈ 70 °C). Ampacidad: se busca la menor sección con capacidad ≥ I_diseño / factor de corrección (tabla a 90 °C, NEC 310.16 base 30 °C; el factor lo ingresa el usuario). Se adopta la mayor de ambas. Si no hay sección en el catálogo (hasta 240 mm² / 380 A): FUERA DE CATÁLOGO.
-- **Corrientes de diseño**: string 1.56·Isc (1.25·1.25); AC y batería 1.25·I. La caída se evalúa por tramo (la total es la suma).
+- **Corrientes de diseño**: string 1.56·Isc (1.25·1.25); AC y batería 1.25·I. En la salida AC, además, capacidad corregida del cable ≥ breaker comercial. La caída se evalúa por tramo (la total es la suma).
 - **Fusible de string**: corriente inversa = (strings en paralelo − 1)·Isc. Si supera el fusible máximo en serie del panel se exige fusible entre 1.56·Isc y ese máximo (ERROR si no existe valor estándar). Sin dato del panel: PENDIENTE.
 - **Regulador**: Voc string en frío ≤ Vmax absoluta; tensión de banco dentro de su rango; nº de reguladores = ⌈máx(P/Pnominal, I carga/Imax)⌉; Isc por regulador ≤ su máximo.
 - **Protecciones**: recomendaciones; poder de corte, puesta a tierra y coordinación quedan PENDIENTES de profesional competente.

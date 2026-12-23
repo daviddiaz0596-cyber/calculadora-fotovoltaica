@@ -15,5 +15,5 @@ createdb estres
 psql -d estres -f supabase/pruebas/stubs_supabase.sql -f supabase/schema.sql
 ```
 
-Cada línea `FALLA` incluye un ejemplo y hace que el programa termine con código 1. `REVISAR` (M09) es un criterio que debe confirmar el profesional competente y no detiene nada.
-En la versión 2.1.0 no queda ningún fallo.
+Cada línea `FALLA` incluye un ejemplo y hace que el programa termine con código 1.
+En la versión 2.1.1 no queda ningún fallo.
